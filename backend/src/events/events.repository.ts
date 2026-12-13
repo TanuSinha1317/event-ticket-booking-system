@@ -131,6 +131,86 @@ export class EventsRepository {
       client.release();
     }
   }
+
+  async updateEvent(id: number, input: CreateEventRecordInput): Promise<EventRecord | null> {
+    try {
+      const result = await pool.query<EventRow>(
+        `UPDATE events
+         SET event_code = $1,
+             name = $2,
+             category = $3,
+             venue = $4,
+             description = $5,
+             organizer_name = $6,
+             city = $7,
+             event_datetime = $8,
+             ticket_price = $9,
+             available_seats = available_seats + ($10 - total_capacity),
+             total_capacity = $10,
+             updated_at = NOW()
+         WHERE id = $11
+         RETURNING id, event_id, event_code, name, category, venue,
+                   description, organizer_name, city, event_datetime,
+                   ticket_price, total_capacity, available_seats, status`,
+        [
+          input.eventCode,
+          input.name,
+          input.category,
+          input.venue,
+          input.description,
+          input.organizerName,
+          input.city,
+          input.eventDatetime,
+          input.ticketPrice,
+          input.totalCapacity,
+          id,
+        ]
+      );
+
+      return result.rows[0] ? mapEventRow(result.rows[0]) : null;
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        error.code === '23505'
+      ) {
+        throw new AppError('An event with this event code already exists', 409);
+      }
+      throw error;
+    }
+  }
+
+  async softDeleteEvent(id: number): Promise<EventRecord | null> {
+    const result = await pool.query<EventRow>(
+      `UPDATE events
+       SET status = 'CANCELLED',
+           updated_at = NOW()
+       WHERE id = $1
+       RETURNING id, event_id, event_code, name, category, venue,
+                 description, organizer_name, city, event_datetime,
+                 ticket_price, total_capacity, available_seats, status`,
+      [id]
+    );
+
+    return result.rows[0] ? mapEventRow(result.rows[0]) : null;
+  }
+
+  async addSeats(id: number, seats: number): Promise<EventRecord | null> {
+    const result = await pool.query<EventRow>(
+      `UPDATE events
+       SET total_capacity = total_capacity + $1,
+           available_seats = available_seats + $1,
+           updated_at = NOW()
+       WHERE id = $2
+       RETURNING id, event_id, event_code, name, category, venue,
+                 description, organizer_name, city, event_datetime,
+                 ticket_price, total_capacity, available_seats, status`,
+      [seats, id]
+    );
+
+    return result.rows[0] ? mapEventRow(result.rows[0]) : null;
+  }
 }
 
 export const eventsRepository = new EventsRepository();

@@ -1,4 +1,8 @@
-import { eventsRepository, type EventRecord } from './events.repository.js';
+import {
+  eventsRepository,
+  type CreateEventRecordInput,
+  type EventRecord,
+} from './events.repository.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export interface CreateEventInput {
@@ -12,6 +16,10 @@ export interface CreateEventInput {
   eventDatetime?: unknown;
   ticketPrice?: unknown;
   totalCapacity?: unknown;
+}
+
+export interface AddSeatsInput {
+  seats?: unknown;
 }
 
 function requireNonEmptyString(value: unknown, fieldName: string): string {
@@ -32,51 +40,81 @@ function parseOptionalString(value: unknown, fieldName: string): string | null {
   return trimmed.length > 0 ? trimmed : null;
 }
 
+function validateEventPayload(input: CreateEventInput): CreateEventRecordInput {
+  const eventCode = requireNonEmptyString(input.eventCode, 'eventCode');
+  const name = requireNonEmptyString(input.name, 'name');
+  const category = requireNonEmptyString(input.category, 'category');
+  const venue = requireNonEmptyString(input.venue, 'venue');
+
+  const rawDatetime = requireNonEmptyString(input.eventDatetime, 'eventDatetime');
+  const parsedTimestamp = Date.parse(rawDatetime);
+  if (!Number.isFinite(parsedTimestamp)) {
+    throw new AppError('eventDatetime must be a valid date/time', 400);
+  }
+
+  if (
+    typeof input.ticketPrice !== 'number' ||
+    !Number.isFinite(input.ticketPrice) ||
+    input.ticketPrice < 0
+  ) {
+    throw new AppError('ticketPrice must be a nonnegative number', 400);
+  }
+
+  if (
+    typeof input.totalCapacity !== 'number' ||
+    !Number.isInteger(input.totalCapacity) ||
+    input.totalCapacity < 1
+  ) {
+    throw new AppError('totalCapacity must be a positive integer of at least 1', 400);
+  }
+
+  return {
+    eventCode,
+    name,
+    category,
+    venue,
+    description: parseOptionalString(input.description, 'description'),
+    organizerName: parseOptionalString(input.organizerName, 'organizerName'),
+    city: parseOptionalString(input.city, 'city'),
+    eventDatetime: new Date(parsedTimestamp),
+    ticketPrice: input.ticketPrice,
+    totalCapacity: input.totalCapacity,
+  };
+}
+
 export class EventsService {
   async createEvent(input: CreateEventInput): Promise<EventRecord> {
-    const eventCode = requireNonEmptyString(input.eventCode, 'eventCode');
-    const name = requireNonEmptyString(input.name, 'name');
-    const category = requireNonEmptyString(input.category, 'category');
-    const venue = requireNonEmptyString(input.venue, 'venue');
+    const validated = validateEventPayload(input);
+    return eventsRepository.createEvent(validated);
+  }
 
-    const rawDatetime = requireNonEmptyString(input.eventDatetime, 'eventDatetime');
-    const parsedTimestamp = Date.parse(rawDatetime);
-    if (!Number.isFinite(parsedTimestamp)) {
-      throw new AppError('eventDatetime must be a valid date/time', 400);
+  async updateEvent(id: number, input: CreateEventInput): Promise<EventRecord> {
+    const validated = validateEventPayload(input);
+    const updated = await eventsRepository.updateEvent(id, validated);
+    if (!updated) {
+      throw new AppError('Event not found', 404);
+    }
+    return updated;
+  }
+
+  async deleteEvent(id: number): Promise<EventRecord> {
+    const deleted = await eventsRepository.softDeleteEvent(id);
+    if (!deleted) {
+      throw new AppError('Event not found', 404);
+    }
+    return deleted;
+  }
+
+  async addSeats(id: number, input: AddSeatsInput): Promise<EventRecord> {
+    if (typeof input.seats !== 'number' || !Number.isInteger(input.seats) || input.seats < 1) {
+      throw new AppError('seats must be a positive integer of at least 1', 400);
     }
 
-    if (
-      typeof input.ticketPrice !== 'number' ||
-      !Number.isFinite(input.ticketPrice) ||
-      input.ticketPrice < 0
-    ) {
-      throw new AppError('ticketPrice must be a nonnegative number', 400);
+    const updated = await eventsRepository.addSeats(id, input.seats);
+    if (!updated) {
+      throw new AppError('Event not found', 404);
     }
-
-    if (
-      typeof input.totalCapacity !== 'number' ||
-      !Number.isInteger(input.totalCapacity) ||
-      input.totalCapacity < 1
-    ) {
-      throw new AppError('totalCapacity must be a positive integer of at least 1', 400);
-    }
-
-    const description = parseOptionalString(input.description, 'description');
-    const organizerName = parseOptionalString(input.organizerName, 'organizerName');
-    const city = parseOptionalString(input.city, 'city');
-
-    return eventsRepository.createEvent({
-      eventCode,
-      name,
-      category,
-      venue,
-      description,
-      organizerName,
-      city,
-      eventDatetime: new Date(parsedTimestamp),
-      ticketPrice: input.ticketPrice,
-      totalCapacity: input.totalCapacity,
-    });
+    return updated;
   }
 }
 

@@ -7,3 +7,15 @@ export const eventsRouter = Router();
 eventsRouter.post('/', authenticate, requireRole('ADMIN'), (req, res) =>
   eventsController.create(req, res)
 );
+
+eventsRouter.put('/:id', authenticate, requireRole('ADMIN'), (req, res) =>
+  eventsController.update(req, res)
+);
+
+eventsRouter.delete('/:id', authenticate, requireRole('ADMIN'), (req, res) =>
+  eventsController.remove(req, res)
+);
+
+eventsRouter.post('/:id/add-seats', authenticate, requireRole('ADMIN'), (req, res) =>
+  eventsController.addSeats(req, res)
+);
