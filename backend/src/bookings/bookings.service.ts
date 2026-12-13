@@ -1,4 +1,8 @@
-import { bookingsRepository, type BookingRecord } from './bookings.repository.js';
+import {
+  bookingsRepository,
+  type BookingRecord,
+  type MyBookingRecord,
+} from './bookings.repository.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export interface BookTicketsInput {
@@ -33,6 +37,14 @@ export class BookingsService {
       quantity: input.tickets,
       idempotencyKey: normalizedKey,
     });
+  }
+
+  async listMyBookings(userId: number): Promise<MyBookingRecord[]> {
+    return bookingsRepository.findByUserId(userId);
+  }
+
+  async cancelBooking(bookingId: number, userId: number): Promise<BookingRecord> {
+    return bookingsRepository.cancelBooking(bookingId, userId);
   }
 }
 

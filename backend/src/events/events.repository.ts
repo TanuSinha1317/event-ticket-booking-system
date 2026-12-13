@@ -143,8 +143,28 @@ export class EventsRepository {
   }
 
   async updateEvent(id: number, input: CreateEventRecordInput): Promise<EventRecord | null> {
+    const client = await pool.connect();
     try {
-      const result = await pool.query<EventRow>(
+      await client.query('BEGIN');
+
+      const existingResult = await client.query<{
+        total_capacity: number;
+        available_seats: number;
+      }>('SELECT total_capacity, available_seats FROM events WHERE id = $1 FOR UPDATE', [id]);
+
+      const existing = existingResult.rows[0];
+      if (!existing) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      const confirmedTickets = existing.total_capacity - existing.available_seats;
+      if (input.totalCapacity < confirmedTickets) {
+        throw new AppError('Cannot reduce capacity below confirmed ticket quantity', 409);
+      }
+
+      const nextAvailableSeats = input.totalCapacity - confirmedTickets;
+      const result = await client.query<EventRow>(
         `UPDATE events
          SET event_code = $1,
              name = $2,
@@ -155,10 +175,10 @@ export class EventsRepository {
              city = $7,
              event_datetime = $8,
              ticket_price = $9,
-             available_seats = available_seats + ($10 - total_capacity),
-             total_capacity = $10,
+             available_seats = $10,
+             total_capacity = $11,
              updated_at = NOW()
-         WHERE id = $11
+         WHERE id = $12
          RETURNING id, event_id, event_code, name, category, venue,
                    description, organizer_name, city, event_datetime,
                    ticket_price, total_capacity, available_seats, status`,
@@ -172,13 +192,16 @@ export class EventsRepository {
           input.city,
           input.eventDatetime,
           input.ticketPrice,
+          nextAvailableSeats,
           input.totalCapacity,
           id,
         ]
       );
 
+      await client.query('COMMIT');
       return result.rows[0] ? mapEventRow(result.rows[0]) : null;
     } catch (error) {
+      await client.query('ROLLBACK');
       if (
         typeof error === 'object' &&
         error !== null &&
@@ -188,22 +211,48 @@ export class EventsRepository {
         throw new AppError('An event with this event code already exists', 409);
       }
       throw error;
+    } finally {
+      client.release();
     }
   }
 
   async softDeleteEvent(id: number): Promise<EventRecord | null> {
-    const result = await pool.query<EventRow>(
-      `UPDATE events
-       SET status = 'CANCELLED',
-           updated_at = NOW()
-       WHERE id = $1
-       RETURNING id, event_id, event_code, name, category, venue,
-                 description, organizer_name, city, event_datetime,
-                 ticket_price, total_capacity, available_seats, status`,
-      [id]
-    );
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
 
-    return result.rows[0] ? mapEventRow(result.rows[0]) : null;
+      const result = await client.query<EventRow>(
+        `UPDATE events
+         SET status = 'CANCELLED',
+             updated_at = NOW()
+         WHERE id = $1
+         RETURNING id, event_id, event_code, name, category, venue,
+                   description, organizer_name, city, event_datetime,
+                   ticket_price, total_capacity, available_seats, status`,
+        [id]
+      );
+
+      if (result.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return null;
+      }
+
+      await client.query(
+        `UPDATE bookings
+         SET status = 'CANCELLED',
+             cancelled_at = NOW()
+         WHERE event_id = $1 AND status = 'CONFIRMED'`,
+        [id]
+      );
+
+      await client.query('COMMIT');
+      return mapEventRow(result.rows[0]);
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 
   async addSeats(id: number, seats: number): Promise<EventRecord | null> {
