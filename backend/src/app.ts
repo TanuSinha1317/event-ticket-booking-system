@@ -3,6 +3,7 @@ import cors from 'cors';
 import { env } from './config/env.js';
 import { checkDatabaseConnection } from './db/pool.js';
 import { authRouter } from './auth/auth.routes.js';
+import { eventsRouter } from './events/events.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -12,6 +13,7 @@ export function createApp() {
   app.use(express.json());
 
   app.use('/api/auth', authRouter);
+  app.use('/api/events', eventsRouter);
 
   app.get('/api/health', async (_req, res) => {
     try {
