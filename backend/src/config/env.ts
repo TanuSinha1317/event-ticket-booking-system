@@ -31,9 +31,18 @@ export function resolveDatabaseUrl(
   return devUrl;
 }
 
+function resolveJwtSecret(envVars: NodeJS.ProcessEnv = process.env): string {
+  const secret = envVars.JWT_SECRET;
+  if (!secret) {
+    throw new Error('JWT_SECRET must be set');
+  }
+  return secret;
+}
+
 export const env = {
   nodeEnv,
   port: Number(process.env.PORT ?? 3001),
   corsOrigin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
   databaseUrl: resolveDatabaseUrl(nodeEnv),
+  jwtSecret: resolveJwtSecret(),
 };

@@ -1,5 +1,7 @@
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import { authRepository, type PublicUser } from './auth.repository.js';
+import { env } from '../config/env.js';
 import { AppError } from '../middleware/errorHandler.js';
 
 export interface RegisterCustomerInput {
@@ -7,6 +9,16 @@ export interface RegisterCustomerInput {
   email?: unknown;
   password?: unknown;
   role?: unknown;
+}
+
+export interface LoginInput {
+  email?: unknown;
+  password?: unknown;
+}
+
+export interface LoginResult {
+  token: string;
+  user: PublicUser;
 }
 
 const BCRYPT_ROUNDS = 10;
@@ -53,6 +65,40 @@ export class AuthService {
       passwordHash,
       role: 'CUSTOMER',
     });
+  }
+
+  async login(input: LoginInput): Promise<LoginResult> {
+    if (typeof input.email !== 'string' || input.email.trim().length === 0) {
+      throw new AppError('Email is required', 400);
+    }
+
+    const normalizedEmail = input.email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(normalizedEmail)) {
+      throw new AppError('Invalid email address', 400);
+    }
+
+    if (typeof input.password !== 'string' || input.password.length === 0) {
+      throw new AppError('Password is required', 400);
+    }
+
+    const userRecord = await authRepository.findByEmail(normalizedEmail);
+    if (!userRecord || !(await bcrypt.compare(input.password, userRecord.passwordHash))) {
+      throw new AppError('Invalid email or password', 401);
+    }
+
+    const user: PublicUser = {
+      id: userRecord.id,
+      name: userRecord.name,
+      email: userRecord.email,
+      role: userRecord.role,
+    };
+
+    const token = jwt.sign({ userId: user.id, role: user.role }, env.jwtSecret, {
+      subject: String(user.id),
+      expiresIn: '1h',
+    });
+
+    return { token, user };
   }
 }
 

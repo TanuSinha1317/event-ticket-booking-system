@@ -10,6 +10,10 @@ export interface PublicUser {
   role: UserRole;
 }
 
+export interface UserWithPassword extends PublicUser {
+  passwordHash: string;
+}
+
 export interface CreateUserInput {
   name: string;
   email: string;
@@ -50,6 +54,34 @@ export class AuthRepository {
       }
       throw error;
     }
+  }
+
+  async findByEmail(email: string): Promise<UserWithPassword | null> {
+    const result = await pool.query<{
+      id: string;
+      name: string;
+      email: string;
+      password_hash: string;
+      role: UserRole;
+    }>(
+      `SELECT id, name, email, password_hash, role
+       FROM users
+       WHERE email = $1`,
+      [email]
+    );
+
+    const row = result.rows[0];
+    if (!row) {
+      return null;
+    }
+
+    return {
+      id: Number(row.id),
+      name: row.name,
+      email: row.email,
+      passwordHash: row.password_hash,
+      role: row.role,
+    };
   }
 }
 
