@@ -98,7 +98,7 @@ describe('Admin Event Management Screen', () => {
     await user.type(screen.getByLabelText(/event name/i), 'Symphony Night');
     await user.type(screen.getByLabelText(/category/i), 'concert');
     await user.type(screen.getByLabelText(/venue/i), 'Opera House');
-    await user.type(screen.getByLabelText(/city/i), 'Mumbai');
+    await user.type(screen.getByLabelText(/^city$/i), 'Mumbai');
     await user.type(screen.getByLabelText(/organizer/i), 'Symphony Org');
     await user.type(screen.getByLabelText(/description/i), 'Evening concert');
     await user.type(screen.getByLabelText(/date & time/i), '2027-11-15T19:30');

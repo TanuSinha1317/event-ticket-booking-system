@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AuthPortal } from './features/auth/AuthPortal';
 import type { AuthSession } from './features/auth/auth.types';
 import { MyBookingsView } from './features/bookings/MyBookingsView';
+import { AdminEventsView } from './features/events/AdminEventsView';
 import { EventDiscoveryView } from './features/events/EventDiscoveryView';
 
 type ActiveView = 'events' | 'bookings' | 'admin-events';
@@ -94,14 +95,7 @@ function App() {
 
         {activeView === 'bookings' && !isAdmin && <MyBookingsView token={session.token} />}
 
-        {activeView === 'admin-events' && isAdmin && (
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-xl font-semibold text-slate-900">Manage Events</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Admin event creation, editing, seat management, and deletion.
-            </p>
-          </section>
-        )}
+        {activeView === 'admin-events' && isAdmin && <AdminEventsView token={session.token} />}
       </main>
     </div>
   );
