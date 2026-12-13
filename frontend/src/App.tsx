@@ -28,24 +28,47 @@ function App() {
   const isAdmin = session.user.role === 'ADMIN';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <div>
-            <h1 className="text-lg font-bold text-slate-900">Event Ticket Booking System</h1>
-            <p className="text-xs text-slate-500">
-              Signed in as {session.user.name} ({session.user.role})
-            </p>
+    <div className="min-h-screen bg-dotted-canvas text-[#0F172A]">
+      <header className="sticky top-0 z-10 border-b border-slate-800 bg-[#0F172A] text-white shadow-sm">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
+          <div className="flex items-center gap-3">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-[#7C3AED] text-white shadow-xs">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="h-5 w-5"
+                aria-hidden="true"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z"
+                />
+              </svg>
+            </span>
+            <div>
+              <h1 className="text-base font-bold tracking-tight text-white sm:text-lg">
+                Event Ticket Booking System
+              </h1>
+              <p className="text-xs text-slate-300">
+                Signed in as <span className="font-medium text-white">{session.user.name}</span>{' '}
+                <span className="ml-1 inline-block rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-violet-300">
+                  {session.user.role}
+                </span>
+              </p>
+            </div>
           </div>
 
           <nav className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setActiveView('events')}
-              className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+              className={`rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${
                 activeView === 'events'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-700 hover:bg-slate-100'
+                  ? 'bg-[#7C3AED] text-white shadow-xs'
+                  : 'text-slate-200 hover:bg-slate-800 hover:text-white'
               }`}
             >
               Upcoming Events
@@ -55,10 +78,10 @@ function App() {
               <button
                 type="button"
                 onClick={() => setActiveView('bookings')}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${
                   activeView === 'bookings'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 My Bookings
@@ -69,10 +92,10 @@ function App() {
               <button
                 type="button"
                 onClick={() => setActiveView('admin-events')}
-                className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+                className={`rounded-lg px-3.5 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED] ${
                   activeView === 'admin-events'
-                    ? 'bg-indigo-600 text-white'
-                    : 'text-slate-700 hover:bg-slate-100'
+                    ? 'bg-[#7C3AED] text-white shadow-xs'
+                    : 'text-slate-200 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 Manage Events
@@ -82,7 +105,7 @@ function App() {
             <button
               type="button"
               onClick={handleLogout}
-              className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
+              className="rounded-lg border border-slate-700 bg-slate-800/60 px-3.5 py-2 text-sm font-medium text-slate-200 hover:bg-slate-700 hover:text-white transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7C3AED]"
             >
               Logout
             </button>

@@ -1,1 +1,18 @@
 @import 'tailwindcss';
+
+@layer base {
+  body {
+    background-color: #e0e7ff;
+    background-image: radial-gradient(rgba(165, 180, 252, 0.55) 1.25px, transparent 1.25px);
+    background-size: 20px 20px;
+    color: #0f172a;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+.bg-dotted-canvas {
+  background-color: #e0e7ff;
+  background-image: radial-gradient(rgba(165, 180, 252, 0.55) 1.25px, transparent 1.25px);
+  background-size: 20px 20px;
+}
