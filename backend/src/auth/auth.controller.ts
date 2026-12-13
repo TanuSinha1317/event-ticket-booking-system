@@ -1,15 +1,12 @@
 import type { Request, Response } from 'express';
-import { authService } from './auth.service.js';
+import { authService, type RegisterCustomerInput } from './auth.service.js';
 
 export class AuthController {
   async register(req: Request, res: Response): Promise<void> {
-    const { name, email, password } = req.body as {
-      name: string;
-      email: string;
-      password: string;
-    };
+    const body: RegisterCustomerInput =
+      typeof req.body === 'object' && req.body !== null ? (req.body as RegisterCustomerInput) : {};
 
-    const user = await authService.registerCustomer({ name, email, password });
+    const user = await authService.registerCustomer(body);
     res.status(201).json({ user });
   }
 }

@@ -3,6 +3,7 @@ import cors from 'cors';
 import { env } from './config/env.js';
 import { checkDatabaseConnection } from './db/pool.js';
 import { authRouter } from './auth/auth.routes.js';
+import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
   const app = express();
@@ -26,6 +27,8 @@ export function createApp() {
       });
     }
   });
+
+  app.use(errorHandler);
 
   return app;
 }
