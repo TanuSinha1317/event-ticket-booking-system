@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { AuthPortal } from './features/auth/AuthPortal';
 import type { AuthSession } from './features/auth/auth.types';
+import { MyBookingsView } from './features/bookings/MyBookingsView';
+import { EventDiscoveryView } from './features/events/EventDiscoveryView';
 
 type ActiveView = 'events' | 'bookings' | 'admin-events';
 
@@ -88,19 +90,9 @@ function App() {
       </header>
 
       <main className="mx-auto max-w-6xl p-4 sm:p-6">
-        {activeView === 'events' && (
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-xl font-semibold text-slate-900">Upcoming Events</h2>
-            <p className="mt-2 text-sm text-slate-600">Event discovery and ticket booking view.</p>
-          </section>
-        )}
+        {activeView === 'events' && <EventDiscoveryView token={session.token} />}
 
-        {activeView === 'bookings' && !isAdmin && (
-          <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-xl font-semibold text-slate-900">My Bookings</h2>
-            <p className="mt-2 text-sm text-slate-600">Your booking history and cancellations.</p>
-          </section>
-        )}
+        {activeView === 'bookings' && !isAdmin && <MyBookingsView token={session.token} />}
 
         {activeView === 'admin-events' && isAdmin && (
           <section className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
