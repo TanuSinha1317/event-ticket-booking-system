@@ -168,4 +168,35 @@ describe('POST /api/auth/register — customer registration & secure persistence
     const countResult = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM users');
     expect(Number(countResult.rows[0].count)).toBe(0);
   });
+
+  it('rejects a password exceeding BCrypt 72-byte limit with HTTP 400 and creates no database record', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .send({
+        name: 'Test Customer',
+        email: 'customer@example.com',
+        password: 'a'.repeat(73),
+      });
+
+    expect(response.status).toBe(400);
+    expect(typeof response.body.message).toBe('string');
+    expect(response.body.message.length).toBeGreaterThan(0);
+
+    const countResult = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM users');
+    expect(Number(countResult.rows[0].count)).toBe(0);
+  });
+
+  it('rejects malformed JSON request bodies with HTTP 400 and creates no database record', async () => {
+    const response = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"name": "Broken"');
+
+    expect(response.status).toBe(400);
+    expect(typeof response.body.message).toBe('string');
+    expect(response.body.message.length).toBeGreaterThan(0);
+
+    const countResult = await pool.query<{ count: string }>('SELECT COUNT(*) AS count FROM users');
+    expect(Number(countResult.rows[0].count)).toBe(0);
+  });
 });
