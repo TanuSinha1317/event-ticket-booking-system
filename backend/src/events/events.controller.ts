@@ -1,6 +1,11 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../middleware/errorHandler.js';
-import { eventsService, type AddSeatsInput, type CreateEventInput } from './events.service.js';
+import {
+  eventsService,
+  type AddSeatsInput,
+  type CreateEventInput,
+  type SearchEventsQuery,
+} from './events.service.js';
 
 function parseEventIdParam(rawId: string | string[] | undefined): number {
   const idString = Array.isArray(rawId) ? rawId[0] : rawId;
@@ -42,6 +47,16 @@ export class EventsController {
 
     const event = await eventsService.addSeats(id, body);
     res.status(200).json({ event });
+  }
+
+  async list(_req: Request, res: Response): Promise<void> {
+    const events = await eventsService.listUpcomingEvents();
+    res.status(200).json({ events });
+  }
+
+  async search(req: Request, res: Response): Promise<void> {
+    const events = await eventsService.searchEvents(req.query as SearchEventsQuery);
+    res.status(200).json({ events });
   }
 }
 

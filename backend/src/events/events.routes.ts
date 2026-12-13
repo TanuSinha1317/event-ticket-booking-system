@@ -4,6 +4,10 @@ import { eventsController } from './events.controller.js';
 
 export const eventsRouter = Router();
 
+eventsRouter.get('/', authenticate, (req, res) => eventsController.list(req, res));
+
+eventsRouter.get('/search', authenticate, (req, res) => eventsController.search(req, res));
+
 eventsRouter.post('/', authenticate, requireRole('ADMIN'), (req, res) =>
   eventsController.create(req, res)
 );

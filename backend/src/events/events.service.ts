@@ -2,6 +2,7 @@ import {
   eventsRepository,
   type CreateEventRecordInput,
   type EventRecord,
+  type SearchEventsFilters,
 } from './events.repository.js';
 import { AppError } from '../middleware/errorHandler.js';
 
@@ -20,6 +21,55 @@ export interface CreateEventInput {
 
 export interface AddSeatsInput {
   seats?: unknown;
+}
+
+export interface SearchEventsQuery {
+  name?: unknown;
+  venue?: unknown;
+  category?: unknown;
+  startDate?: unknown;
+  endDate?: unknown;
+  minPrice?: unknown;
+  maxPrice?: unknown;
+}
+
+function parseOptionalFilterString(value: unknown, fieldName: string): string | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string') {
+    throw new AppError(`${fieldName} must be a string`, 400);
+  }
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function parseOptionalFilterDate(value: unknown, fieldName: string): Date | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new AppError(`${fieldName} must be a valid date`, 400);
+  }
+  const parsed = Date.parse(value.trim());
+  if (!Number.isFinite(parsed)) {
+    throw new AppError(`${fieldName} must be a valid date`, 400);
+  }
+  return new Date(parsed);
+}
+
+function parseOptionalFilterPrice(value: unknown, fieldName: string): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new AppError(`${fieldName} must be a nonnegative number`, 400);
+  }
+  const parsed = Number(value.trim());
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new AppError(`${fieldName} must be a nonnegative number`, 400);
+  }
+  return parsed;
 }
 
 function requireNonEmptyString(value: unknown, fieldName: string): string {
@@ -115,6 +165,36 @@ export class EventsService {
       throw new AppError('Event not found', 404);
     }
     return updated;
+  }
+
+  async listUpcomingEvents(): Promise<EventRecord[]> {
+    return eventsRepository.findUpcomingEvents();
+  }
+
+  async searchEvents(query: SearchEventsQuery): Promise<EventRecord[]> {
+    const startDate = parseOptionalFilterDate(query.startDate, 'startDate');
+    const endDate = parseOptionalFilterDate(query.endDate, 'endDate');
+    if (startDate && endDate && startDate.getTime() > endDate.getTime()) {
+      throw new AppError('startDate must not be after endDate', 400);
+    }
+
+    const minPrice = parseOptionalFilterPrice(query.minPrice, 'minPrice');
+    const maxPrice = parseOptionalFilterPrice(query.maxPrice, 'maxPrice');
+    if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+      throw new AppError('minPrice must not exceed maxPrice', 400);
+    }
+
+    const filters: SearchEventsFilters = {
+      name: parseOptionalFilterString(query.name, 'name'),
+      venue: parseOptionalFilterString(query.venue, 'venue'),
+      category: parseOptionalFilterString(query.category, 'category'),
+      startDate,
+      endDate,
+      minPrice,
+      maxPrice,
+    };
+
+    return eventsRepository.findUpcomingEvents(filters);
   }
 }
 

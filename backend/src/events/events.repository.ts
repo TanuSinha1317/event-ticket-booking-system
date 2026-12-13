@@ -33,6 +33,16 @@ export interface CreateEventRecordInput {
   totalCapacity: number;
 }
 
+export interface SearchEventsFilters {
+  name?: string;
+  venue?: string;
+  category?: string;
+  startDate?: Date;
+  endDate?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+}
+
 interface EventRow {
   id: string;
   event_id: string;
@@ -210,6 +220,58 @@ export class EventsRepository {
     );
 
     return result.rows[0] ? mapEventRow(result.rows[0]) : null;
+  }
+
+  async findUpcomingEvents(filters: SearchEventsFilters = {}): Promise<EventRecord[]> {
+    const conditions: string[] = [`status = 'ACTIVE'`, `event_datetime > NOW()`];
+    const params: unknown[] = [];
+
+    if (filters.name) {
+      params.push(`%${filters.name}%`);
+      conditions.push(`name ILIKE $${params.length}`);
+    }
+
+    if (filters.venue) {
+      params.push(`%${filters.venue}%`);
+      conditions.push(`venue ILIKE $${params.length}`);
+    }
+
+    if (filters.category) {
+      params.push(filters.category);
+      conditions.push(`LOWER(category) = LOWER($${params.length})`);
+    }
+
+    if (filters.startDate) {
+      params.push(filters.startDate);
+      conditions.push(`event_datetime >= $${params.length}`);
+    }
+
+    if (filters.endDate) {
+      params.push(filters.endDate);
+      conditions.push(`event_datetime <= $${params.length}`);
+    }
+
+    if (filters.minPrice !== undefined) {
+      params.push(filters.minPrice);
+      conditions.push(`ticket_price >= $${params.length}`);
+    }
+
+    if (filters.maxPrice !== undefined) {
+      params.push(filters.maxPrice);
+      conditions.push(`ticket_price <= $${params.length}`);
+    }
+
+    const result = await pool.query<EventRow>(
+      `SELECT id, event_id, event_code, name, category, venue,
+              description, organizer_name, city, event_datetime,
+              ticket_price, total_capacity, available_seats, status
+       FROM events
+       WHERE ${conditions.join(' AND ')}
+       ORDER BY event_datetime ASC, id ASC`,
+      params
+    );
+
+    return result.rows.map(mapEventRow);
   }
 }
 
